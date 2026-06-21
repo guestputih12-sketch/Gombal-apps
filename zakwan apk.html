@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pantun Gombal</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ec4899">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="https://files.catbox.moe/6955gl.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0f172a;--bg2:#1e293b;--accent1:#ec4899;--accent2:#f97316;
+  --glass:rgba(255,255,255,0.08);--text:#f8fafc;--muted:#94a3b8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:var(--text);min-height:100vh;overflow-x:hidden}
+.glow,.glow2{position:fixed;width:400px;height:400px;background:radial-gradient(circle,var(--accent1) 0%,transparent 70%);filter:blur(120px);opacity:0.3;top:-100px;left:-100px}
+.glow2{background:radial-gradient(circle,var(--accent2) 0%,transparent 70%);bottom:-150px;right:-150px;left:auto;top:auto}
+
+/* Loading Screen */
+#loadingScreen{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9999;transition:opacity 0.8s;
+}
+#loadingScreen h1{
+  font-family:'Dancing Script',cursive;font-size:3.5rem;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.loader{width:50px;height:50px;border:4px solid rgba(255,255,255,0.1);border-top:4px solid var(--accent1);border-radius:50%;animation:spin 1s linear infinite;margin-top:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Screens */
+#nameScreen,#introScreen,#uploadScreen{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9998;padding:20px;text-align:center;
+}
+#nameScreen input,#uploadScreen input[type="file"]{
+  padding:14px 20px;border-radius:12px;border:none;width:100%;max-width:300px;
+  font-size:1rem;margin-top:20px;background:rgba(255,255,255,0.1);color:white;text-align:center
+}
+#introScreen h2{font-family:'Dancing Script',cursive;font-size:2.5rem;color:var(--accent1);margin-bottom:20px}
+#introText{font-size:1.2rem;line-height:2;color:var(--text);margin-bottom:30px}
+.preview-img{width:150px;height:150px;border-radius:50%;object-fit:cover;margin-top:15px;border:3px solid var(--accent1)}
+
+/* Main App */
+.container{max-width:1200px;margin:0 auto;padding:40px 20px;position:relative;z-index:2;display:none}
+header{text-align:center;margin-bottom:50px}
+h1{font-size:3rem;font-weight:700;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:30px;margin-bottom:30px}
+.pantun-box{background:rgba(0,0,0,0.3);padding:25px;border-radius:16px;min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.3rem;line-height:2.2;white-space:pre-line}
+button{padding:12px 24px;border:none;border-radius:12px;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;font-weight:600;cursor:pointer;margin:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.menu-btn{position:absolute;top:20px;right:20px;background:var(--glass);border:1px solid rgba(255,255,255,0.1)}
+footer{
+  text-align:center;padding:20px;color:var(--muted);font-size:0.9rem
+}
+@media(max-width:768px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="glow"></div><div class="glow2"></div>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <h1>Pantun Gombal</h1>
+  <div class="loader"></div>
+</div>
+
+<!-- Name Input -->
+<div id="nameScreen">
+  <h2 style="font-size:2rem">Siapa nama sayang?</h2>
+  <input type="text" id="nameInput" placeholder="Ketik nama kamu disini...">
+  <button onclick="saveName()">Lanjut</button>
+</div>
+
+<!-- Intro Screen -->
+<div id="introScreen">
+  <h2 id="greeting">Hai sayang!</h2>
+  <div id="introText"></div>
+  <button onclick="goToDashboard()">Masuk Dashboard</button>
+</div>
+
+<!-- Upload Screen -->
+<div id="uploadScreen">
+  <h2>Upload Foto Pasangan 📸</h2>
+  <input type="file" id="fileInput" accept="image/*">
+  <div id="preview"></div>
+  <button onclick="uploadPhoto()">Upload ke Catbox</button>
+  <button onclick="closeUpload()">Tutup</button>
+</div>
+
+<!-- Main App -->
+<div class="container" id="mainApp">
+  <button class="menu-btn" onclick="openUpload()">📸 Upload Foto</button>
+  <header>
+    <img id="partnerPhoto" src="" class="preview-img" style="display:none;margin:0 auto 15px">
+    <h1>Pantun Gombal</h1>
+    <p style="color:var(--muted)">Bikin pasangan baper setiap hari 💞</p>
+  </header>
+  <div class="grid">
+    <div class="card">
+      <h2>✨ Pantun Gombal Hari Ini</h2>
+      <div class="pantun-box" id="pantunDisplay">Klik "Generate" untuk mulai!</div>
+      <div style="margin-top:20px">
+        <button onclick="generatePantun()">Generate</button>
+        <button onclick="copyPantun()">Copy</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📊 Statistik</h2>
+      <p>Total Generate: <span id="totalGen">0</span></p>
+      <button onclick="changeName()">Ganti Nama</button>
+    </div>
+  </div>
+  <footer>Powered by Zakwan</footer>
+</div>
+
+<script>
+const pantunList = [
+"Jalan sore ke taman bunga\nLihat mawar warna merah\nKamu senyum hatiku tenang\nKayak dunia cuma ada kita berdua",
+"Makan cilok pakai sambal kacang\nPedesnya bikin melek mata\nKamu cuek gapapa sayang\nAsal ujungnya tetap sama aku",
+"Naik kereta ke kota Bandung\nTurun di stasiun Hall\nAku cinta kamu dari dulu\nSampai nanti pun tetap satu",
+"Makan bakso pas hujan turun\nHangatnya pas di hati\nKamu marah juga nggak apa\nAsal habis itu baikan lagi",
+"Pergi pantai lihat ombak\nPasir putih kaki kecemplung\nAku nggak butuh yang sempurna\nCukup kamu yang tulus sayang"
+];
+
+let totalGen = parseInt(localStorage.getItem('totalGen')||0);
+let currentPantun = '';
+let userName = localStorage.getItem('userName') || '';
+let partnerPhoto = localStorage.getItem('partnerPhoto') || '';
+
+// Flow: Loading -> Name -> Intro -> Dashboard
+window.onload = () => {
+  setTimeout(() => {
+    document.getElementById('loadingScreen').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('loadingScreen').style.display = 'none';
+      if(userName){
+        showIntro();
+      }else{
+        document.getElementById('nameScreen').style.display = 'flex';
+      }
+    }, 800);
+  }, 2000);
+  
+  if(partnerPhoto){
+    document.getElementById('partnerPhoto').src = partnerPhoto;
+    document.getElementById('partnerPhoto').style.display = 'block';
+  }
+}
+
+function saveName(){
+  const name = document.getElementById('nameInput').value.trim();
+  if(!name){alert('Isi dulu namanya dong!');return;}
+  userName = name;
+  localStorage.setItem('userName', name);
+  document.getElementById('nameScreen').style.display = 'none';
+  showIntro();
+}
+
+function showIntro(){
+  document.getElementById('greeting').textContent = `Hai sayang ${userName}!`;
+  document.getElementById('introText').innerHTML = `
+    Aku bikin ini khusus buat kamu.<br>
+    Biar setiap hari kamu inget aku.<br>
+    Senyum kamu itu obat paling ampuh.<br>
+    Jangan pernah berhenti ketawa ya.<br>
+    Aku sayang kamu, selalu dan selamanya.
+  `;
+  document.getElementById('introScreen').style.display = 'flex';
+}
+
+function goToDashboard(){
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('totalGen').textContent = totalGen;
+}
+
+function generatePantun(){
+  currentPantun = pantunList[Math.floor(Math.random()*pantunList.length)];
+  document.getElementById('pantunDisplay').textContent = currentPantun;
+  totalGen++;
+  localStorage.setItem('totalGen',totalGen);
+  document.getElementById('totalGen').textContent = totalGen;
+}
+
+function copyPantun(){
+  if(!currentPantun)return;
+  navigator.clipboard.writeText(currentPantun);
+  alert('Pantun dicopy!');
+}
+
+function changeName(){
+  localStorage.removeItem('userName');
+  location.reload();
+}
+
+// Upload ke Catbox
+function openUpload(){
+  document.getElementById('uploadScreen').style.display = 'flex';
+}
+
+function closeUpload(){
+  document.getElementById('uploadScreen').style.display = 'none';
+}
+
+function uploadPhoto(){
+  const file = document.getElementById('fileInput').files[0];
+  if(!file){alert('Pilih foto dulu!');return;}
+  
+  const formData = new FormData();
+  formData.append('reqtype', 'fileupload');
+  formData.append('fileToUpload', file);
+  
+  document.querySelector('#uploadScreen button').textContent = 'Uploading...';
+  
+  fetch('https://catbox.moe/user/api.php', {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.text())
+  .then(url => {
+    if(url.startsWith('http')){
+      partnerPhoto = url;
+      localStorage.setItem('partnerPhoto', url);
+      document.getElementById('partnerPhoto').src = url;
+      document.getElementById('partnerPhoto').style.display = 'block';
+      alert('Foto berhasil diupload!');
+      closeUpload();
+    }else{
+      alert('Upload gagal: ' + url);
+    }
+  })
+  .catch(err => alert('Error: ' + err))
+  .finally(() => {
+    document.querySelector('#uploadScreen button').textContent = 'Upload ke Catbox';
+  });
+}
+
+// Preview foto sebelum upload
+document.getElementById('fileInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('preview').innerHTML = `<img src="${e.target.result}" class="preview-img">`;
+    }
+    reader.readAsDataURL(file);
+  }
+}
+</script>
+</body>
+</html>
